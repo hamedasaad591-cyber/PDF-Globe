@@ -122,7 +122,7 @@ require(sitemap_pages == sitemap, "sitemap-pages.xml must match the canonical pu
 favicon = STATIC / "favicon.svg"
 require(favicon.is_file() and "<svg" in favicon.read_text(encoding="utf-8"), "SVG favicon is missing or invalid")
 headers = (STATIC / "_headers").read_text(encoding="utf-8")
-for security_header in ("X-Content-Type-Options: nosniff", "Referrer-Policy:", "X-Frame-Options:", "Permissions-Policy:"):
+for security_header in ("X-Content-Type-Options: nosniff", "Referrer-Policy:", "X-Frame-Options:", "Permissions-Policy:", "Strict-Transport-Security: max-age=31536000"):
     require(security_header in headers, f"Cloudflare Pages security header is missing: {security_header}")
 for page_url in sitemap_urls:
     route = page_url.removeprefix("https://pdf-globe.pages.dev")

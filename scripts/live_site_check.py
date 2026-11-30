@@ -78,17 +78,28 @@ def fetch(url: str, timeout: int = TIMEOUT) -> tuple[int, bytes, str, float, str
     raise RuntimeError(f"Request failed after {RETRIES} attempts: {url} ({last_error})")
 
 
-def fetch_api_health(url: str, timeout: int = 15) -> tuple[int, bytes, str, float, str]:
-    """Allow Render's free instance enough time to wake after an idle spin-down.
+def fetch_api_health(
+    url: str,
+    timeout: int = 12,
+    max_wait_seconds: int = 150,
+) -> tuple[int, bytes, str, float, str]:
+    """Wait for Render's free instance with a strict overall deadline.
 
-    Render documents that a free web service can show a temporary HTTP 503
-    loading page while it starts, which can take about one minute. The generic
-    site fetch uses short retries; the API health probe needs a longer window.
+    Each probe has a short socket timeout, while the overall startup budget
+    accommodates normal free-instance wake-up delays. This prevents a monitor
+    run from spending more than six minutes in repeated per-request timeouts.
     """
     started_all = time.monotonic()
+    deadline = started_all + max_wait_seconds
     last_error = "unknown startup error"
-    attempts = 19
-    for attempt in range(attempts):
+    attempts = 0
+
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+
+        attempts += 1
         started = time.monotonic()
         request = urllib.request.Request(
             url,
@@ -99,7 +110,7 @@ def fetch_api_health(url: str, timeout: int = 15) -> tuple[int, bytes, str, floa
             },
         )
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            with urllib.request.urlopen(request, timeout=max(1, min(timeout, remaining))) as response:
                 body = response.read(1024 * 1024 + 1)
                 if len(body) > 1024 * 1024:
                     raise RuntimeError(f"API health response exceeds 1 MB safety limit: {url}")
@@ -115,23 +126,30 @@ def fetch_api_health(url: str, timeout: int = 15) -> tuple[int, bytes, str, floa
             last_error = f"HTTP {exc.code}: {body[:200]!r}"
             if exc.code not in RETRYABLE_STATUS:
                 return (
-                    exc.code, body, exc.headers.get("Content-Type", "").lower(),
-                    time.monotonic() - started_all, exc.geturl()
+                    exc.code,
+                    body,
+                    exc.headers.get("Content-Type", "").lower(),
+                    time.monotonic() - started_all,
+                    exc.geturl(),
                 )
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             last_error = str(exc)[:250]
 
-        if attempt < attempts - 1:
-            if attempt == 0:
-                print("INFO: API returned a temporary startup response; waiting for the Render instance to wake.")
-            time.sleep(5)
+        if attempts == 1:
+            print(
+                "INFO: API health is not ready yet; retrying for up to "
+                f"{max_wait_seconds}s (last response: {last_error})."
+            )
+        pause = min(5, max(0, deadline - time.monotonic()))
+        if pause <= 0:
+            break
+        time.sleep(pause)
 
     elapsed = time.monotonic() - started_all
     raise RuntimeError(
-        f"API did not become ready after {attempts} attempts over {elapsed:.0f}s: "
-        f"{url} ({last_error})"
+        f"API did not become ready within the {max_wait_seconds}s startup window "
+        f"({attempts} probes): {url} ({last_error})"
     )
-
 
 def require(condition: bool, message: str) -> None:
     if not condition:

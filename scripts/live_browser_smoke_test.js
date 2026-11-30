@@ -96,6 +96,8 @@ function assert(condition, message) {
       'X-Frame-Options security header is missing');
     assert((securityHeaders['permissions-policy'] || '').length > 0,
       'Permissions-Policy security header is missing');
+    assert(/^max-age=31536000(?:;|$)/i.test(securityHeaders['strict-transport-security'] || ''),
+      'Strict-Transport-Security HSTS header is missing or has an unexpected max-age');
     const faviconResponse = await page.request.get(BASE + '/favicon.svg');
     assert(faviconResponse.status() === 200 &&
       (faviconResponse.headers()['content-type'] || '').includes('image/svg+xml'),
