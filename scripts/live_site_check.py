@@ -40,7 +40,7 @@ REQUIRED_CAPABILITIES = (
 )
 
 
-def fetch(url: str, timeout: int = TIMEOUT) -> tuple[int, bytes, str, float, str]:
+def fetch(url: str, timeout: int = TIMEOUT, user_agent: str = USER_AGENT) -> tuple[int, bytes, str, float, str]:
     """GET a URL with bounded retries for transient CDN/server responses."""
     last_error = "unknown network error"
     for attempt in range(RETRIES):
@@ -48,7 +48,7 @@ def fetch(url: str, timeout: int = TIMEOUT) -> tuple[int, bytes, str, float, str
         request = urllib.request.Request(
             url,
             headers={
-                "User-Agent": USER_AGENT,
+                "User-Agent": user_agent,
                 "Accept": "text/html,application/xml,text/plain,application/json,*/*",
                 "Cache-Control": "no-cache",
             },
@@ -265,8 +265,16 @@ def main() -> int:
 
     urls: list[str] = []
     try:
-        status, body, content_type, elapsed, final_url = fetch(SITE_URL + "/sitemap.xml")
+        sitemap_url = SITE_URL + "/sitemap.xml"
+        googlebot_ua = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+        status, body, content_type, elapsed, final_url = fetch(sitemap_url, user_agent=googlebot_ua)
         require(status == 200, f"/sitemap.xml: HTTP {status}")
+        require(final_url == sitemap_url, f"/sitemap.xml redirects to {final_url}")
+        require(
+            "application/xml" in content_type or "text/xml" in content_type,
+            f"/sitemap.xml has an unsupported Content-Type: {content_type or 'missing'}",
+        )
+        require(body.lstrip().startswith(b"<"), "/sitemap.xml does not begin with XML markup")
         root = ET.fromstring(body)
         namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         urls = [node.text.strip() for node in root.findall(".//sm:loc", namespace) if node.text and node.text.strip()]
@@ -278,7 +286,7 @@ def main() -> int:
             parsed = urllib.parse.urlparse(item)
             require(parsed.scheme == "https" and parsed.netloc == "pdf-globe.pages.dev",
                     f"Sitemap contains an off-domain or non-HTTPS URL: {item}")
-        print(f"PASS public sitemap: {len(urls)} unique HTTPS URLs on the correct domain ({elapsed:.2f}s)")
+        print(f"PASS public sitemap: HTTP 200, {content_type}, no redirect, {len(urls)} unique HTTPS URLs ({elapsed:.2f}s)")
     except Exception as exc:
         failures.append(str(exc))
 
