@@ -236,6 +236,11 @@ async function run(){
     if(!response.ok){
       let detail = t('failed');
       try{ const data = await response.json(); detail = data.detail || detail; }catch{}
+      if(response.status === 429 && detail === t('failed')){
+        detail = lang === 'ar'
+          ? 'تم تقييد الطلب مؤقتاً بواسطة بوابة الحماية. انتظر دقيقة ثم أعد المحاولة.'
+          : 'The security gateway is temporarily limiting requests. Please wait about a minute and try again.';
+      }
       throw new Error(detail);
     }
     const blob = await response.blob();
