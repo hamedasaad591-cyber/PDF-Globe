@@ -122,7 +122,7 @@ sitemap_pages = (STATIC / "sitemap-pages.xml").read_text(encoding="utf-8")
 require(sitemap_pages == sitemap, "sitemap-pages.xml must match the canonical public sitemap")
 indexnow_key_file = STATIC / "2a143be2329d4f1eaaabcb8324fa5dab.txt"
 require(indexnow_key_file.is_file(), "IndexNow public key file is missing from the deployed site root")
-require(indexnow_key_file.read_text(encoding="utf-8").strip() == "2a143be2329d4f1eaaabcb8324fa5dab", "IndexNow public key file content does not match the key")
+require(indexnow_key_file.read_text(encoding="utf-8") == "2a143be2329d4f1eaaabcb8324fa5dab", "IndexNow public key file content does not match the key")
 
 # Crawlable landing-page links: these tools open in the in-page workspace,
 # but their dedicated SEO pages must also be reachable through plain anchors.
