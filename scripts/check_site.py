@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import re
 import subprocess
 import sys
@@ -144,17 +145,44 @@ required_ar_landing_links = (
     "/merge-pdf-ar", "/split-pdf-ar", "/compress-pdf-ar", "/pdf-to-word-ar",
     "/word-to-pdf-ar", "/images-to-pdf-ar", "/pdf-to-jpg-ar",
     "/translate-pdf-ar", "/pdf-to-excel", "/pdf-to-powerpoint",
-    "/pdf-to-word-guide-ar",
+    "/pdf-to-word-guide-ar", "/dwg-to-pdf-ar",
 )
 required_en_landing_links = (
     "/merge-pdf", "/split-pdf", "/compress-pdf", "/pdf-to-word",
     "/word-to-pdf", "/images-to-pdf", "/pdf-to-jpg", "/translate-pdf",
-    "/en/pdf-to-excel", "/en/pdf-to-powerpoint", "/pdf-to-word-guide",
+    "/en/pdf-to-excel", "/en/pdf-to-powerpoint", "/pdf-to-word-guide", "/dwg-to-pdf",
 )
 for route in required_ar_landing_links:
     require(f'href="{route}"' in home, f"Arabic homepage is missing a crawlable landing-page link: {route}")
 for route in required_en_landing_links:
     require(f'href="{route}"' in english_home, f"English homepage is missing a crawlable landing-page link: {route}")
+
+# The bilingual DWG landing pages must describe the actual backend contract.
+for path, locale, required_text in (
+    (STATIC / "dwg-to-pdf-ar.html", "Arabic", ("25 ميغابايت", "12", "120 ثانية", "طبقات DWG")),
+    (STATIC / "dwg-to-pdf.html", "English", ("25 MB", "12", "120 seconds", "DWG layer structure")),
+):
+    page = path.read_text(encoding="utf-8")
+    schema_blocks = re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>', page)
+    require(bool(schema_blocks), f"{locale} DWG page is missing structured data")
+    schema_types = set()
+    for block in schema_blocks:
+        try:
+            data = json.loads(block)
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"FAIL: {locale} DWG page has invalid JSON-LD: {exc}") from exc
+        nodes = data.get("@graph", [data])
+        for node in nodes:
+            if isinstance(node, dict):
+                node_type = node.get("@type", [])
+                schema_types.update(node_type if isinstance(node_type, list) else [node_type])
+    require("SoftwareApplication" in schema_types and "FAQPage" in schema_types,
+            f"{locale} DWG page must include SoftwareApplication and FAQPage schema")
+    for phrase in required_text:
+        require(phrase in page, f"{locale} DWG page is missing a verified limit or format warning: {phrase}")
+    require('href="/?tool=dwg-pdf#workspaceSection"' in page or
+            'href="/en/?tool=dwg-pdf#workspaceSection"' in page,
+            f"{locale} DWG page is missing its working converter link")
 
 # Keep lastmod current for pages materially changed in the December SEO release.
 sitemap_lastmod = {
@@ -169,6 +197,8 @@ for changed_url in (
     "https://pdf-globe.pages.dev/poster-splitter",
     "https://pdf-globe.pages.dev/pdf-to-powerpoint",
     "https://pdf-globe.pages.dev/en/pdf-to-powerpoint",
+    "https://pdf-globe.pages.dev/dwg-to-pdf",
+    "https://pdf-globe.pages.dev/dwg-to-pdf-ar",
 ):
     require(sitemap_lastmod.get(changed_url) == "2026-12-05",
             f"Sitemap lastmod is stale for a page changed in the December release: {changed_url}")
