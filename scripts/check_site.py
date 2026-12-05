@@ -53,10 +53,24 @@ for tool in expected_server:
 require("X-PDF-Globe-Compression-Result" in backend and "X-PDF-Globe-Original-Bytes" in backend and "X-PDF-Globe-Output-Bytes" in backend, "PDF compression result and size headers are missing")
 require("pdfGlobeCompression" in app and "compress_unchanged" in app, "PDF compression result is not explained in the UI")
 require("maxMB:25" in app, "image-to-PDF frontend limit must match the server 25 MB limit")
-require("app.js?v=20261124-api-readiness-4" in home and "app.js?v=20261124-api-readiness-4" in english_home, "API readiness UI cache tag is stale")
-require("cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" in home and "onerror=" in home, "PDF-lib homepage fallback CDN is missing")
-require("cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" in home and "cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" in home, "PDF.js or JSZip fallback CDN is missing")
-require("cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js" in app, "PDF.js worker URL is missing")
+require("app.js?v=20261205-lazy-libraries-1" in home and "app.js?v=20261205-lazy-libraries-1" in english_home, "Homepage application cache tag is stale")
+for page_name, page in (("Arabic", home), ("English", english_home)):
+    require('rel="preload" as="style"' in page and "fonts.googleapis.com/css2" in page,
+            f"{page_name} homepage fonts are not loaded non-blockingly")
+    require('aria-label="PDF Globe home"' not in page,
+            f"{page_name} homepage brand accessible name does not match its visible label")
+    for heavy_url in ("pdf-lib@1.17.1", "pdf.js/3.11.174", "jszip@3.10.1", "tesseract.js@5.0.5"):
+        require(heavy_url not in page, f"{page_name} homepage eagerly loads {heavy_url}")
+for lazy_url in (
+    "pdf-lib@1.17.1/dist/pdf-lib.min.js",
+    "pdfjs-dist@3.11.174/build/pdf.min.js",
+    "jszip@3.10.1/dist/jszip.min.js",
+    "tesseract.js@5.0.5/dist/tesseract.min.js",
+):
+    require(lazy_url in app, f"Lazy loader fallback is missing: {lazy_url}")
+for helper in ("ensurePdfLib", "ensurePdfJs", "ensureJsZip", "ensureTesseract"):
+    require(f"async function {helper}" in app, f"Lazy processing helper is missing: {helper}")
+require("pdfjs-dist@3.11.174/build/pdf.worker.min.js" in app, "PDF.js worker URL is missing")
 
 
 office_backend = (ROOT / "office_conversion.py").read_text(encoding="utf-8")
@@ -345,7 +359,7 @@ for icon_id in ("merge", "split", "compress", "pdf-word", "pdf-excel", "pdf-powe
     require(f'<symbol id="{icon_id}"' in icons_file, f"homepage illustration {icon_id} is missing")
 for locale, prefix in (("ar", ""), ("en", "en/")):
     page = (STATIC / prefix / "index.html").read_text(encoding="utf-8")
-    require('app.js?v=20261124-api-readiness-4' in page, f"{locale} homepage JS cache version was not refreshed")
+    require('app.js?v=20261205-lazy-libraries-1' in page, f"{locale} homepage JS cache version was not refreshed")
     require('style.css?v=20261123-mobile-layout-2' in page, f"{locale} homepage CSS cache version was not refreshed")
     for key in ("jump_pdf", "jump_print", "jump_poster", "jump_measure", "jump_translate", "jump_image"):
         require(re.search(rf'<b data-i18n="{key}">\s*[^<]+\s*</b>', page) is not None,

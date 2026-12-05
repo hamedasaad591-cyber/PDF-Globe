@@ -30,6 +30,9 @@ function startServer(){
   });
 }
 async function makePdf(page,pages){
+  if(!await page.evaluate(()=>!!window.PDFLib)){
+    await page.addScriptTag({url:'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'});
+  }
   const base64=await page.evaluate(async n=>{
     const doc=await window.PDFLib.PDFDocument.create();
     for(let i=1;i<=n;i++){
@@ -67,6 +70,15 @@ async function readPdfResult(page){
 async function runNewToolCards(page,base){
   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!document.querySelector('.tool-card[data-tool="excel-pdf"]'),null,{timeout:30000});
+  const initialLibraries=await page.evaluate(()=>({
+    pdfLib:!!window.PDFLib,
+    pdfJs:!!window.pdfjsLib,
+    zip:!!window.JSZip,
+    ocr:!!window.Tesseract
+  }));
+  assert(!Object.values(initialLibraries).some(Boolean),
+    'Homepage eagerly loaded processing libraries: '+JSON.stringify(initialLibraries));
+  console.log('PASS homepage first load does not download PDF/OCR processing libraries');
   const tools=[
     ['excel-pdf','.xlsx'],
     ['powerpoint-pdf','.pptx'],
@@ -86,7 +98,7 @@ async function runNewToolCards(page,base){
 }
 async function runPdfTool(page,base,tool,files,configure,expectedPages){
   await page.goto(base+'/?tool='+encodeURIComponent(tool),{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>!!window.PDFLib&&!!document.querySelector('#workspaceSection.visible'),null,{timeout:60000});
+  await page.waitForFunction(()=>!!document.querySelector('#workspaceSection.visible'),null,{timeout:60000});
   if(configure)await configure(page);
   await page.locator('#fileInput').setInputFiles(files);
   await page.locator('#runTool').click();
@@ -98,9 +110,10 @@ async function runPdfTool(page,base,tool,files,configure,expectedPages){
 }
 async function runPdfToImages(page,base,pdf){
   await page.goto(base+'/?tool=pdf-image',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib&&!!window.JSZip&&!!document.querySelector('#workspaceSection.visible'),null,{timeout:60000});
+  await page.waitForFunction(()=>!!document.querySelector('#workspaceSection.visible'),null,{timeout:60000});
   await page.locator('#fileInput').setInputFiles({name:'browser-sample.pdf',mimeType:'application/pdf',buffer:pdf});
   await page.locator('#runTool').click();
+  await page.waitForFunction(()=>!!window.pdfjsLib&&!!window.JSZip,null,{timeout:60000});
   await page.waitForFunction(()=>{
     const a=document.querySelector('#resultBox a.download-link');
     return a&&!document.querySelector('#resultBox').classList.contains('hidden');
@@ -114,10 +127,11 @@ async function runPdfToImages(page,base,pdf){
 }
 async function runOcr(page,base,png){
   await page.goto(base+'/?tool=ocr',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>!!window.Tesseract&&!!document.querySelector('#workspaceSection.visible'),null,{timeout:60000});
+  await page.waitForFunction(()=>!!document.querySelector('#workspaceSection.visible'),null,{timeout:60000});
   await page.locator('#ocrLang').fill('eng');
   await page.locator('#fileInput').setInputFiles({name:'ocr-test.png',mimeType:'image/png',buffer:png});
   await page.locator('#runTool').click();
+  await page.waitForFunction(()=>!!window.Tesseract,null,{timeout:180000});
   await page.waitForFunction(()=>{
     const a=document.querySelector('#resultBox a.download-link');
     return a&&!document.querySelector('#resultBox').classList.contains('hidden');
@@ -235,7 +249,7 @@ async function runImageSelectionValidation(page,base,png){
     });
     const page=await context.newPage();page.setDefaultTimeout(60000);
     await page.goto(base+'/',{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>!!window.PDFLib,null,{timeout:60000});
+    await page.waitForFunction(()=>!!document.querySelector('.tool-card[data-tool="excel-pdf"]'),null,{timeout:30000});
     await runNewToolCards(page,base);
     const pdf=await makePdf(page,2);const png=await makePng(page);
     const single={name:'one-page.pdf',mimeType:'application/pdf',buffer:await makePdf(page,1)};
