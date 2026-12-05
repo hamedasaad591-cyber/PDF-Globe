@@ -123,6 +123,11 @@
           const payload = await response.json();
           if (payload && payload.detail) detail = String(payload.detail);
         } catch (_) {}
+        if (response.status === 429 && detail === messages.failed) {
+          detail = isArabic
+            ? "تم تقييد الطلب مؤقتاً بواسطة بوابة الحماية. انتظر دقيقة ثم أعد المحاولة."
+            : "The security gateway is temporarily limiting requests. Please wait about a minute and try again.";
+        }
         throw new Error(detail);
       }
       const blob = await response.blob();
