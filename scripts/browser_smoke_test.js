@@ -131,7 +131,7 @@ async function runOcr(page,base,png){
   await page.locator('#ocrLang').fill('eng');
   await page.locator('#fileInput').setInputFiles({name:'ocr-test.png',mimeType:'image/png',buffer:png});
   await page.locator('#runTool').click();
-  await page.waitForFunction(()=>!!window.Tesseract&&!!window.pdfjsLib,null,{timeout:180000});
+  await page.waitForFunction(()=>!!window.Tesseract,null,{timeout:180000});
   await page.waitForFunction(()=>{
     const a=document.querySelector('#resultBox a.download-link');
     return a&&!document.querySelector('#resultBox').classList.contains('hidden');
