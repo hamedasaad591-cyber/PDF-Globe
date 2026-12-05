@@ -120,6 +120,43 @@ require("Disallow: /" not in robots, "robots.txt blocks the entire site")
 require(all(not url.split("?", 1)[0].endswith(".html") for url in sitemap_urls), "Public sitemap contains a .html URL that redirects to a clean URL")
 sitemap_pages = (STATIC / "sitemap-pages.xml").read_text(encoding="utf-8")
 require(sitemap_pages == sitemap, "sitemap-pages.xml must match the canonical public sitemap")
+
+# Crawlable landing-page links: these tools open in the in-page workspace,
+# but their dedicated SEO pages must also be reachable through plain anchors.
+required_ar_landing_links = (
+    "/merge-pdf-ar", "/split-pdf-ar", "/compress-pdf-ar", "/pdf-to-word-ar",
+    "/word-to-pdf-ar", "/images-to-pdf-ar", "/pdf-to-jpg-ar",
+    "/translate-pdf-ar", "/pdf-to-excel", "/pdf-to-powerpoint",
+    "/pdf-to-word-guide-ar",
+)
+required_en_landing_links = (
+    "/merge-pdf", "/split-pdf", "/compress-pdf", "/pdf-to-word",
+    "/word-to-pdf", "/images-to-pdf", "/pdf-to-jpg", "/translate-pdf",
+    "/en/pdf-to-excel", "/en/pdf-to-powerpoint", "/pdf-to-word-guide",
+)
+for route in required_ar_landing_links:
+    require(f'href="{route}"' in home, f"Arabic homepage is missing a crawlable landing-page link: {route}")
+for route in required_en_landing_links:
+    require(f'href="{route}"' in english_home, f"English homepage is missing a crawlable landing-page link: {route}")
+
+# Keep lastmod current for pages materially changed in the December SEO release.
+sitemap_lastmod = {
+    element.find("{http://www.sitemaps.org/schemas/sitemap/0.9}loc").text:
+    element.find("{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod").text
+    for element in sitemap_root
+}
+for changed_url in (
+    "https://pdf-globe.pages.dev/",
+    "https://pdf-globe.pages.dev/en/",
+    "https://pdf-globe.pages.dev/about",
+    "https://pdf-globe.pages.dev/poster-splitter",
+    "https://pdf-globe.pages.dev/pdf-to-powerpoint",
+    "https://pdf-globe.pages.dev/en/pdf-to-powerpoint",
+):
+    require(sitemap_lastmod.get(changed_url) == "2026-12-05",
+            f"Sitemap lastmod is stale for a page changed in the December release: {changed_url}")
+
+
 favicon = STATIC / "favicon.svg"
 require(favicon.is_file() and "<svg" in favicon.read_text(encoding="utf-8"), "SVG favicon is missing or invalid")
 headers = (STATIC / "_headers").read_text(encoding="utf-8")
