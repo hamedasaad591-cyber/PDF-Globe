@@ -151,7 +151,8 @@
   };
   const LANGS = [['ar','العربية / Arabic'],['en','English'],['fr','Français'],['es','Español'],['de','Deutsch'],['it','Italiano'],['pt','Português'],['tr','Türkçe'],['ur','اردو'],['hi','हिन्दी'],['zh','中文'],['ja','日本語'],['ko','한국어'],['ru','Русский'],['nl','Nederlands'],['pl','Polski'],['sv','Svenska'],['fa','فارسی'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['uk','Українська'],['el','Ελληνικά'],['he','עברית'],['vi','Tiếng Việt']];
   let translationLanguages = LANGS;
-  let currentLang = 'ar';
+  const initialLang = (window.location.pathname === '/en/' || window.location.pathname === '/en') ? 'en' : 'ar';
+  let currentLang = initialLang;
   let apiHealth = null;
   let apiWaking = false;
   let apiHealthPromise = null;
@@ -197,6 +198,8 @@
     updateApiStatus();
     if(currentTool) openTool(currentTool,false);
   }
+  applyLanguage(initialLang);
+
   function refreshTranslationOptions(){
     const selectedSource=$('#sourceLang')?.value || 'en';
     renderOptions('translate');
