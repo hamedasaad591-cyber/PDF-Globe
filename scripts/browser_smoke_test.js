@@ -127,7 +127,7 @@ async function runPdfToImages(page,base,pdf){
 }
 async function runOcr(page,base,png){
   await page.goto(base+'/?tool=ocr',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>!!window.Tesseract&&!!document.querySelector('#workspaceSection.visible'),null,{timeout:60000});
+  await page.waitForFunction(()=>!!document.querySelector('#workspaceSection.visible'),null,{timeout:60000});
   await page.locator('#ocrLang').fill('eng');
   await page.locator('#fileInput').setInputFiles({name:'ocr-test.png',mimeType:'image/png',buffer:png});
   await page.locator('#runTool').click();
