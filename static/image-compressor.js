@@ -123,13 +123,20 @@ function renderSelected(){
     box.appendChild(chip);
   });
 }
+function rejectSelection(message){
+  files = [];
+  revokeResult();
+  renderSelected();
+  $('compressImages').disabled = true;
+  setStatus(message);
+}
 function setFiles(incoming){
   const next = Array.from(incoming || []);
-  if(!next.length){ files = []; renderSelected(); $('compressImages').disabled = true; setStatus(t('noImages')); return; }
-  if(next.length > MAX_FILES){ setStatus(t('tooMany')); return; }
-  if(next.some(file => !EXTENSIONS.has(extension(file)))){ setStatus(t('unsupported')); return; }
-  if(next.some(file => file.size > MAX_FILE)){ setStatus(t('tooBig')); return; }
-  if(next.reduce((sum,file)=>sum+file.size,0) > MAX_BATCH){ setStatus(t('batchBig')); return; }
+  if(!next.length){ rejectSelection(t('noImages')); return; }
+  if(next.length > MAX_FILES){ rejectSelection(t('tooMany')); return; }
+  if(next.some(file => !EXTENSIONS.has(extension(file)))){ rejectSelection(t('unsupported')); return; }
+  if(next.some(file => file.size > MAX_FILE)){ rejectSelection(t('tooBig')); return; }
+  if(next.reduce((sum,file)=>sum+file.size,0) > MAX_BATCH){ rejectSelection(t('batchBig')); return; }
   files = next;
   revokeResult();
   renderSelected();
