@@ -104,7 +104,7 @@ function assert(condition, message) {
       'Shared SVG favicon is missing or has the wrong content type');
 
     await page.waitForFunction(
-      () => !!window.PDFLib && document.querySelectorAll('.tool-card[data-tool]').length > 0,
+      () => document.querySelectorAll('.tool-card[data-tool]').length > 0,
       null,
       { timeout: 60000 }
     );
@@ -116,6 +116,15 @@ function assert(condition, message) {
     );
     assert(simulatedHealthRequests >= 3,
       'Frontend did not retry temporary Render 503 responses; health requests: ' + simulatedHealthRequests);
+    const eagerLibraries = await page.evaluate(() => ({
+      pdfLib: !!window.PDFLib,
+      pdfJs: !!window.pdfjsLib,
+      zip: !!window.JSZip,
+      ocr: !!window.Tesseract
+    }));
+    assert(!Object.values(eagerLibraries).some(Boolean),
+      'Homepage eagerly loaded processing libraries: ' + JSON.stringify(eagerLibraries));
+    console.log('PASS homepage keeps heavy PDF/OCR processing libraries off the initial load');
     // Let the initial readiness promise settle before simulating a later sleep cycle.
     await page.waitForTimeout(300);
     console.log('PASS API wake-up recovery: recovered after ' + (simulatedHealthRequests - 1) +
