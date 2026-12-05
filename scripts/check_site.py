@@ -163,7 +163,7 @@ for path, locale, required_text in (
     (STATIC / "en" / "dwg-to-pdf.html", "English", ("25 MB", "12", "120 seconds", "DWG layer structure")),
 ):
     page = path.read_text(encoding="utf-8")
-    schema_blocks = re.findall(r'<script type="application/ld\\+json">([\\s\\S]*?)</script>', page)
+    schema_blocks = re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>', page)
     require(bool(schema_blocks), f"{locale} DWG page is missing structured data")
     schema_types = set()
     for block in schema_blocks:
