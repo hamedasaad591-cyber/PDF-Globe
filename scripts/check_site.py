@@ -144,12 +144,12 @@ required_ar_landing_links = (
     "/merge-pdf-ar", "/split-pdf-ar", "/compress-pdf-ar", "/pdf-to-word-ar",
     "/word-to-pdf-ar", "/images-to-pdf-ar", "/pdf-to-jpg-ar",
     "/translate-pdf-ar", "/pdf-to-excel", "/pdf-to-powerpoint",
-    "/pdf-to-word-guide-ar",
+    "/pdf-to-word-guide-ar", "/dwg-to-pdf-ar",
 )
 required_en_landing_links = (
     "/merge-pdf", "/split-pdf", "/compress-pdf", "/pdf-to-word",
     "/word-to-pdf", "/images-to-pdf", "/pdf-to-jpg", "/translate-pdf",
-    "/en/pdf-to-excel", "/en/pdf-to-powerpoint", "/pdf-to-word-guide",
+    "/en/pdf-to-excel", "/en/pdf-to-powerpoint", "/pdf-to-word-guide", "/dwg-to-pdf",
 )
 for route in required_ar_landing_links:
     require(f'href="{route}"' in home, f"Arabic homepage is missing a crawlable landing-page link: {route}")
@@ -169,6 +169,8 @@ for changed_url in (
     "https://pdf-globe.pages.dev/poster-splitter",
     "https://pdf-globe.pages.dev/pdf-to-powerpoint",
     "https://pdf-globe.pages.dev/en/pdf-to-powerpoint",
+    "https://pdf-globe.pages.dev/dwg-to-pdf",
+    "https://pdf-globe.pages.dev/dwg-to-pdf-ar",
 ):
     require(sitemap_lastmod.get(changed_url) == "2026-12-05",
             f"Sitemap lastmod is stale for a page changed in the December release: {changed_url}")
