@@ -165,7 +165,7 @@ function assert(condition, message) {
     const totalCards = await page.locator('.tool-card').count();
     assert(totalCards >= 31,
       'Expected at least 31 homepage tools including standalone utilities; found ' + totalCards);
-    console.log('PASS live homepage: HTTP 200, PDFLib loaded, 22 interactive cards and ' + totalCards + ' total tool cards');
+    console.log('PASS live homepage: HTTP 200, no eager processing libraries, 22 interactive cards and ' + totalCards + ' total tool cards');
 
     for (const id of EXPECTED_TOOLS) {
       const card = page.locator('.tool-card[data-tool="' + id + '"]');
