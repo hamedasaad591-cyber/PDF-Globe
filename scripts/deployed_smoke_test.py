@@ -324,24 +324,46 @@ def make_office_files() -> tuple[bytes, bytes, bytes]:
     return xlsx.getvalue(), pptx.getvalue(), docx.getvalue()
 
 
+# Keep public integration tests below typical edge-security burst thresholds.
+POST_MIN_INTERVAL_SECONDS = 6.0
+_LAST_POST_STARTED = 0.0
+
+
 def post_with_retry(client: httpx.Client, url: str, **kwargs) -> httpx.Response:
-    """Retry only transient transport/gateway failures during Render deploy swaps."""
+    """Pace public API tests and retry transient gateway/security throttles respectfully."""
+    global _LAST_POST_STARTED
     last_response = None
     for attempt in range(5):
+        elapsed = time.monotonic() - _LAST_POST_STARTED
+        if _LAST_POST_STARTED and elapsed < POST_MIN_INTERVAL_SECONDS:
+            time.sleep(POST_MIN_INTERVAL_SECONDS - elapsed)
+        _LAST_POST_STARTED = time.monotonic()
         try:
             response = client.post(url, **kwargs)
             last_response = response
-            if response.status_code not in {502, 503, 504}:
+            if response.status_code not in {429, 502, 503, 504}:
                 return response
             message = f"HTTP {response.status_code}"
+            if response.status_code == 429:
+                retry_after = response.headers.get("retry-after", "")
+                try:
+                    delay = max(1.0, min(float(retry_after), 90.0))
+                except (TypeError, ValueError):
+                    delay = min(15 * (2 ** attempt), 60)
+                print(
+                    f"WARNING API gateway returned HTTP 429; respecting a {delay:g}s cooldown "
+                    f"before retry {attempt + 1}/4"
+                )
+            else:
+                delay = min(3 * (attempt + 1), 10)
         except httpx.TransportError as exc:
             message = str(exc)[:200]
             if attempt == 4:
                 raise
+            delay = min(3 * (attempt + 1), 10)
         if attempt == 4:
             break
-        delay = min(3 * (attempt + 1), 10)
-        print(f"WARNING transient Render response ({message}); retrying in {delay}s ({attempt + 1}/4)")
+        print(f"WARNING transient API response ({message}); retrying in {delay:g}s ({attempt + 1}/4)")
         time.sleep(delay)
     return last_response
 
