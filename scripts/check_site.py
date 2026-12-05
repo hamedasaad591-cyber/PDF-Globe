@@ -54,7 +54,7 @@ for tool in expected_server:
 require("X-PDF-Globe-Compression-Result" in backend and "X-PDF-Globe-Original-Bytes" in backend and "X-PDF-Globe-Output-Bytes" in backend, "PDF compression result and size headers are missing")
 require("pdfGlobeCompression" in app and "compress_unchanged" in app, "PDF compression result is not explained in the UI")
 require("maxMB:25" in app, "image-to-PDF frontend limit must match the server 25 MB limit")
-require("app.js?v=20261205-lazy-libraries-1" in home and "app.js?v=20261205-lazy-libraries-1" in english_home, "Homepage application cache tag is stale")
+require("app.js?v=20261206-global-language-1" in home and "app.js?v=20261206-global-language-1" in english_home, "Homepage application cache tag is stale")
 for page_name, page in (("Arabic", home), ("English", english_home)):
     require('rel="preload" as="style"' in page and "fonts.googleapis.com/css2" in page,
             f"{page_name} homepage fonts are not loaded non-blockingly")
@@ -389,7 +389,7 @@ for icon_id in ("merge", "split", "compress", "pdf-word", "pdf-excel", "pdf-powe
     require(f'<symbol id="{icon_id}"' in icons_file, f"homepage illustration {icon_id} is missing")
 for locale, prefix in (("ar", ""), ("en", "en/")):
     page = (STATIC / prefix / "index.html").read_text(encoding="utf-8")
-    require('app.js?v=20261205-lazy-libraries-1' in page, f"{locale} homepage JS cache version was not refreshed")
+    require('app.js?v=20261206-global-language-1' in page, f"{locale} homepage JS cache version was not refreshed")
     require('style.css?v=20261123-mobile-layout-2' in page, f"{locale} homepage CSS cache version was not refreshed")
     for key in ("jump_pdf", "jump_print", "jump_poster", "jump_measure", "jump_translate", "jump_image"):
         require(re.search(rf'<b data-i18n="{key}">\s*[^<]+\s*</b>', page) is not None,
@@ -489,7 +489,7 @@ require("const initialLang = (window.location.pathname === '/en/' || window.loca
 require("applyLanguage(initialLang);" in app,
         "homepage must render its initial locale on first load")
 english_override_start = app.find("Object.assign(I18N.en, {")
-english_override_end = app.find("\\n  });", english_override_start)
+english_override_end = app.find("  });", english_override_start)
 require(english_override_start >= 0 and english_override_end > english_override_start,
         "English locale overrides for specialized tools are missing")
 english_overrides = app[english_override_start:english_override_end]
