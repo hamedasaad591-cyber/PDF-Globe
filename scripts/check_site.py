@@ -19,6 +19,7 @@ backend = (ROOT / "main.py").read_text(encoding="utf-8")
 sitemap = (STATIC / "sitemap.xml").read_text(encoding="utf-8")
 robots = (STATIC / "robots.txt").read_text(encoding="utf-8")
 api_config = (STATIC / "api-config.js").read_text(encoding="utf-8")
+browser_smoke = (ROOT / "scripts" / "browser_smoke_test.js").read_text(encoding="utf-8")
 
 # Every visible homepage tool card must have exactly one registered tool handler.
 cards = set(re.findall(r'data-tool="([^"]+)"', home))
@@ -299,6 +300,11 @@ for locale, page in (("ar", image_page_ar), ("en", image_page_en)):
     require('image-compressor.js?v=20261124-readiness-2' in page, f"{locale} image converter JS cache tag is stale")
     require("api-config.js" in page, f"{locale} image converter API configuration is missing")
 require("/api/image/convert" in image_js, "image studio does not call the image conversion API")
+require("function rejectSelection(message)" in image_js,
+        "image studio must clear stale files and disable processing after rejected selections")
+require("async function runImageSelectionValidation" in browser_smoke
+        and "await runImageSelectionValidation(page,base,png)" in browser_smoke,
+        "browser smoke tests must cover rejected image selections and stale-file clearing")
 for fmt in ("webp", "jpeg", "png", "avif", "heic", "bmp", "gif", "tiff", "ico", "pdf"):
     require(f'"{fmt}"' in image_backend or f"'{fmt}'" in image_backend, f"image output format is missing: {fmt}")
 requirements_text = (ROOT / "requirements.txt").read_text(encoding="utf-8")
