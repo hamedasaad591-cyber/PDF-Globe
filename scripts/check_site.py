@@ -252,7 +252,34 @@ require("/api/pdf/to-excel" in office_js and "/api/pdf/to-powerpoint" in office_
 require("FormData" in office_js and "application/pdf" in office_js, "office converter frontend does not upload PDF files")
 require("PDF_GLOBE_WAIT_FOR_API_READY" in office_js, "office uploads do not wait for API readiness")
 require("office-drop" in office_css and "@media" in office_css, "office converter responsive styles are missing")
-print("PASS: PDF to Excel and PDF to PowerPoint routes, bilingual pages, homepage cards and sitemap entries.")
+
+# Focused SEO metadata and content checks for the main landing pages.
+home_seo = (STATIC / "index.html").read_text(encoding="utf-8")
+about_seo = (STATIC / "about.html").read_text(encoding="utf-8")
+poster_seo = (STATIC / "poster-splitter.html").read_text(encoding="utf-8")
+
+def require_meta_length(html, pattern, maximum, label):
+    match = re.search(pattern, html, re.I)
+    require(match is not None, f"{label} metadata is missing")
+    value = match.group(1)
+    require(len(value) <= maximum, f"{label} is too long: {len(value)} characters")
+
+require_meta_length(home_seo, r'<meta name="description" content="([^"]*)"', 160, "Homepage meta description")
+require_meta_length(about_seo, r'<meta name="description" content="([^"]*)"', 160, "About meta description")
+require_meta_length(poster_seo, r'<title>(.*?)</title>', 60, "Poster Splitter title")
+require_meta_length(poster_seo, r'<meta name="description" content="([^"]*)"', 160, "Poster Splitter meta description")
+
+ppt_en_seo = (STATIC / "en" / "pdf-to-powerpoint.html").read_text(encoding="utf-8")
+ppt_ar_seo = (STATIC / "pdf-to-powerpoint.html").read_text(encoding="utf-8")
+for html, marker, label in (
+    (ppt_en_seo, "When this PDF to PPTX converter is useful", "English PowerPoint"),
+    (ppt_ar_seo, "متى يكون هذا المحوّل مناسباً؟", "Arabic PowerPoint"),
+):
+    require(marker in html, f"{label} guidance section is missing")
+    require("40 pages" in html or "40 صفحة" in html, f"{label} file limits are not explained")
+    require("scanned PDF" in html or "ممسوحة ضوئياً" in html, f"{label} scanned PDF FAQ is missing")
+
+print("PASS: PDF to Excel and PDF to PowerPoint routes, bilingual pages, homepage cards, sitemap and tool guidance.")
 
 
 # The homepage directory is organized into clear tool categories in both locales.
