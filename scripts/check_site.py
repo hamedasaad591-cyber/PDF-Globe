@@ -160,7 +160,7 @@ for route in required_en_landing_links:
 # The bilingual DWG landing pages must describe the actual backend contract.
 for path, locale, required_text in (
     (STATIC / "dwg-to-pdf-ar.html", "Arabic", ("25 ميغابايت", "12", "120 ثانية", "طبقات DWG")),
-    (STATIC / "en" / "dwg-to-pdf.html", "English", ("25 MB", "12", "120 seconds", "DWG layer structure")),
+    (STATIC / "dwg-to-pdf.html", "English", ("25 MB", "12", "120 seconds", "DWG layer structure")),
 ):
     page = path.read_text(encoding="utf-8")
     schema_blocks = re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>', page)
