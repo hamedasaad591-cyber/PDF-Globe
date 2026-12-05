@@ -54,7 +54,7 @@ for tool in expected_server:
 require("X-PDF-Globe-Compression-Result" in backend and "X-PDF-Globe-Original-Bytes" in backend and "X-PDF-Globe-Output-Bytes" in backend, "PDF compression result and size headers are missing")
 require("pdfGlobeCompression" in app and "compress_unchanged" in app, "PDF compression result is not explained in the UI")
 require("maxMB:25" in app, "image-to-PDF frontend limit must match the server 25 MB limit")
-require("app.js?v=20261205-lazy-libraries-1" in home and "app.js?v=20261205-lazy-libraries-1" in english_home, "Homepage application cache tag is stale")
+require("app.js?v=20261206-global-language-1" in home and "app.js?v=20261206-global-language-1" in english_home, "Homepage application cache tag is stale")
 for page_name, page in (("Arabic", home), ("English", english_home)):
     require('rel="preload" as="style"' in page and "fonts.googleapis.com/css2" in page,
             f"{page_name} homepage fonts are not loaded non-blockingly")
@@ -389,7 +389,7 @@ for icon_id in ("merge", "split", "compress", "pdf-word", "pdf-excel", "pdf-powe
     require(f'<symbol id="{icon_id}"' in icons_file, f"homepage illustration {icon_id} is missing")
 for locale, prefix in (("ar", ""), ("en", "en/")):
     page = (STATIC / prefix / "index.html").read_text(encoding="utf-8")
-    require('app.js?v=20261205-lazy-libraries-1' in page, f"{locale} homepage JS cache version was not refreshed")
+    require('app.js?v=20261206-global-language-1' in page, f"{locale} homepage JS cache version was not refreshed")
     require('style.css?v=20261123-mobile-layout-2' in page, f"{locale} homepage CSS cache version was not refreshed")
     for key in ("jump_pdf", "jump_print", "jump_poster", "jump_measure", "jump_translate", "jump_image"):
         require(re.search(rf'<b data-i18n="{key}">\s*[^<]+\s*</b>', page) is not None,
@@ -482,3 +482,65 @@ for relative in ("static/saffha/index.html", "static/poster-splitter.html"):
             temp_path.unlink(missing_ok=True)
     require(script_number > 0, f"{relative} contains no executable inline JavaScript to check")
 print("PASS: inline JavaScript syntax in Saffha and Poster Splitter.")
+
+# Global language rendering and English static fallback.
+require("const initialLang = (window.location.pathname === '/en/' || window.location.pathname === '/en') ? 'en' : 'ar';" in app,
+        "homepage language must be selected from its URL before applying translations")
+require("applyLanguage(initialLang);" in app,
+        "homepage must render its initial locale on first load")
+english_override_start = app.find("Object.assign(I18N.en, {")
+english_override_end = app.find("  });", english_override_start)
+require(english_override_start >= 0 and english_override_end > english_override_start,
+        "English locale overrides for specialized tools are missing")
+english_overrides = app[english_override_start:english_override_end]
+for key in (
+    "jump_special", "jump_special_desc", "tool_excelpdf", "desc_excelpdf",
+    "tool_powerpointpdf", "desc_powerpointpdf", "special_group_kicker",
+    "special_group_title", "special_group_desc", "tool_dicompdf",
+    "desc_dicompdf", "tool_dwgpfd", "desc_dwgpfd",
+):
+    require(f"{key}:" in english_overrides,
+            f"English homepage translation is missing: {key}")
+for locale, page in (("Arabic", home), ("English", english_home)):
+    selector_start = page.find('<select id="uiLanguage"')
+    selector_end = page.find("</select>", selector_start)
+    require(selector_start >= 0 and selector_end > selector_start,
+            f"{locale} homepage language selector is missing")
+    selector = page[selector_start:selector_end]
+    options = re.findall(r'<option[^>]*value="([^"]+)"', selector)
+    require(options == ["ar", "en"],
+            f"{locale} homepage exposes unfinished interface locales: {options}")
+    require('<strong>2</strong><span data-i18n="stat_ui">' in page,
+            f"{locale} homepage interface-language count is inaccurate")
+require('"inLanguage": ["ar", "en"]' in home,
+        "homepage WebSite structured data lists unfinished languages")
+require('<h1 data-i18n="hero_title">Everything your files need' in english_home,
+        "English homepage must serve its English hero headline before JavaScript runs")
+require('data-i18n-placeholder="search_tools" placeholder="Search for a tool..."' in english_home,
+        "English homepage search placeholder must use the shared language key")
+require('aria-label="Open menu"' in english_home and 'aria-label="Direct tool pages"' in english_home,
+        "English homepage accessibility labels must be in English")
+require("جارٍ التحقق من خادم المعالجة" not in english_home,
+        "English homepage must not serve Arabic API status fallback text")
+
+# Keep Excel structured data aligned with clean canonical URLs and explain the real workbook output.
+for relative, expected_url, heading in (
+    ("pdf-to-excel.html", "https://pdf-globe.pages.dev/pdf-to-excel", "ماذا يحتوي مصنف Excel؟"),
+    ("en/pdf-to-excel.html", "https://pdf-globe.pages.dev/en/pdf-to-excel", "What's inside the Excel workbook?"),
+):
+    page = (STATIC / relative).read_text(encoding="utf-8")
+    canonical = re.search(r'<link rel="canonical" href="([^"]+)"', page)
+    json_start = page.find('<script type="application/ld+json">')
+    json_end = page.find("</script>", json_start)
+    require(canonical is not None and canonical.group(1) == expected_url,
+            f"{relative} canonical URL is not the expected clean URL")
+    require(json_start >= 0 and json_end > json_start,
+            f"{relative} SoftwareApplication structured data is missing")
+    json_source = page[json_start + len('<script type="application/ld+json">'):json_end]
+    structured = json.loads(json_source)
+    require(structured.get("url") == expected_url,
+            f"{relative} structured-data URL differs from its canonical URL")
+    require(heading in page and "Page 2 Table 1" in page and "Text by page" in page,
+            f"{relative} does not explain the workbook sheets and extraction behavior")
+    require("Extracted values are stored as text" in page or "تُحفظ القيم المستخرجة كنصوص" in page,
+            f"{relative} does not explain numeric-cell handling")
