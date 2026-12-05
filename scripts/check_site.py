@@ -482,3 +482,48 @@ for relative in ("static/saffha/index.html", "static/poster-splitter.html"):
             temp_path.unlink(missing_ok=True)
     require(script_number > 0, f"{relative} contains no executable inline JavaScript to check")
 print("PASS: inline JavaScript syntax in Saffha and Poster Splitter.")
+
+# Global language rendering and English static fallback.
+require("const initialLang = (window.location.pathname === '/en/' || window.location.pathname === '/en') ? 'en' : 'ar';" in app,
+        "homepage language must be selected from its URL before applying translations")
+require("applyLanguage(initialLang);" in app, "homepage must render its initial locale on first load")
+english_i18n = app.split("    en: {", 1)[1].split("    fr: {", 1)[0]
+for key in (
+    "jump_special", "jump_special_desc", "tool_excelpdf", "desc_excelpdf",
+    "tool_powerpointpdf", "desc_powerpointpdf", "special_group_kicker",
+    "special_group_title", "special_group_desc", "tool_dicompdf",
+    "desc_dicompdf", "tool_dwgpfd", "desc_dwgpfd",
+):
+    require(re.search(rf"\\b{key}\\s*:", english_i18n) is not None,
+            f"English homepage translation is missing: {key}")
+for locale, page in (("Arabic", home), ("English", english_home)):
+    selector = re.search(r'<select id="uiLanguage"[^>]*>([\\s\\S]*?)</select>', page)
+    require(selector is not None, f"{locale} homepage language selector is missing")
+    options = re.findall(r'<option\\b[^>]*value="([^"]+)"', selector.group(1))
+    require(options == ["ar", "en"], f"{locale} homepage exposes unfinished interface locales: {options}")
+    require('<strong>2</strong><span data-i18n="stat_ui">' in page,
+            f"{locale} homepage interface-language count is inaccurate")
+require('"inLanguage": ["ar", "en"]' in home, "homepage WebSite structured data lists unfinished languages")
+require(re.search(r'<h1[^>]*data-i18n="hero_title"[^>]*>Everything your files need', english_home) is not None,
+        "English homepage must serve its English hero headline before JavaScript runs")
+require("جارٍ التحقق من خادم المعالجة" not in english_home,
+        "English homepage must not serve Arabic API status fallback text")
+
+# Keep Excel structured data aligned with clean canonical URLs and explain the real workbook output.
+for path, expected_url, heading in (
+    (STATIC / "pdf-to-excel.html", "https://pdf-globe.pages.dev/pdf-to-excel", "ماذا يحتوي مصنف Excel؟"),
+    (STATIC / "en" / "pdf-to-excel.html", "https://pdf-globe.pages.dev/en/pdf-to-excel", "What's inside the Excel workbook?"),
+):
+    page = path.read_text(encoding="utf-8")
+    canonical = re.search(r'<link rel="canonical" href="([^"]+)"', page)
+    jsonld = re.search(r'<script type="application/ld\\+json">([\\s\\S]*?)</script>', page)
+    require(canonical is not None and canonical.group(1) == expected_url,
+            f"{path.name} canonical URL is not the expected clean URL")
+    require(jsonld is not None, f"{path.name} SoftwareApplication structured data is missing")
+    structured = json.loads(jsonld.group(1))
+    require(structured.get("url") == expected_url,
+            f"{path.name} structured-data URL differs from its canonical URL")
+    require(heading in page and "Page 2 Table 1" in page and "Text by page" in page,
+            f"{path.name} does not explain the workbook sheets and extraction behavior")
+    require("Extracted values are stored as text" in page or "تُحفظ القيم المستخرجة كنصوص" in page,
+            f"{path.name} does not explain numeric-cell handling")
