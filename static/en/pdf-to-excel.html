@@ -25,7 +25,7 @@
     "name":"PDF Globe PDF to Excel Converter",
     "applicationCategory":"UtilitiesApplication",
     "operatingSystem":"Any",
-    "url":"https://pdf-globe.pages.dev/en/pdf-to-excel.html",
+    "url":"https://pdf-globe.pages.dev/en/pdf-to-excel",
     "description":"Free online PDF to Excel conversion with detected table extraction and a text worksheet.",
     "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}
   }
@@ -73,12 +73,24 @@
       <article class="office-info-card"><h2>Table extraction</h2><p>The converter attempts to detect structured tables and place each table on a separate Excel sheet.</p></article>
       <article class="office-info-card"><h2>Page text</h2><p>Selectable text from pages without detected tables is placed on a worksheet named Text by page.</p></article>
       <article class="office-info-card"><h2>Scanned PDFs</h2><p>Image-only pages without a searchable text layer need OCR first.</p></article>
+    
+      <article class="office-info-card">
+        <h2>What's inside the Excel workbook?</h2>
+        <p>The output includes a <strong>Read me</strong> worksheet followed by separate worksheets for tables the converter detects.</p>
+        <ul>
+          <li><strong>Read me:</strong> source filename, page count, number of detected tables, extracted text-line count, and usage notes.</li>
+          <li><strong>Detected tables:</strong> each table is placed on its own worksheet named for its PDF page and table number, such as <strong>Page 2 Table 1</strong>.</li>
+          <li><strong>Text by page:</strong> when pages have no detected tables, selectable text is listed with its PDF page and line number.</li>
+        </ul>
+        <p>This extracts data; it does not recreate the PDF page design. Extracted values are stored as text, so review the columns and values and convert numeric columns in Excel when you need calculations. Image-only pages require OCR first.</p>
+      </article>
     </section>
     <section class="office-faq">
       <h2>Frequently asked questions</h2>
       <details><summary>Will every table convert perfectly?</summary><p>No converter can guarantee that for every PDF. Table structure varies, so review the extracted columns and values in Excel.</p></details>
       <details><summary>Does it work with scanned PDFs?</summary><p>Image-only pages need OCR first so the words can be extracted.</p></details>
       <details><summary>Where does text go if no table is detected?</summary><p>Selectable text from pages without detected tables is placed in a separate worksheet named Text by page.</p></details>
+      <details><summary>Can I use the extracted values in Excel formulas immediately?</summary><p>Extracted values are stored as text so document content is not interpreted as spreadsheet formulas. Convert numeric columns to numbers in Excel before calculating with them.</p></details>
     </section>
   </main>
   <footer class="office-footer"><a href="/en/">PDF Globe</a><span>File tools for everyone, everywhere.</span><a href="/en/#tools">All tools</a></footer>
