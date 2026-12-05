@@ -5,8 +5,77 @@
   const API_BASE = String(window.PDF_GLOBE_API_BASE || window.location.origin).replace(/\/+$/, '');
   const apiUrl = (path) => `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const pdfLib = window.PDFLib;
-  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  let pdfLib = window.PDFLib;
+  const externalLibraryLoads = new Map();
+
+  function loadExternalLibrary(globalName, primaryUrl, fallbackUrl) {
+    if (window[globalName]) return Promise.resolve(window[globalName]);
+    const pending = externalLibraryLoads.get(globalName);
+    if (pending) return pending;
+
+    const load = (url) => new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = url;
+      script.async = true;
+      script.onload = () => {
+        if (window[globalName]) resolve(window[globalName]);
+        else {
+          script.remove();
+          reject(new Error('The processing library loaded without exposing ' + globalName + '.'));
+        }
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(new Error('Unable to download a required processing library.'));
+      };
+      document.head.appendChild(script);
+    });
+
+    const promise = load(primaryUrl).catch(() => load(fallbackUrl)).then((library) => {
+      if (!library) throw new Error('A required processing library is unavailable.');
+      return library;
+    }).catch((error) => {
+      externalLibraryLoads.delete(globalName);
+      throw error;
+    });
+    externalLibraryLoads.set(globalName, promise);
+    return promise;
+  }
+
+  async function ensurePdfLib() {
+    pdfLib = await loadExternalLibrary(
+      'PDFLib',
+      'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+      'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'
+    );
+    return pdfLib;
+  }
+
+  async function ensurePdfJs() {
+    const library = await loadExternalLibrary(
+      'pdfjsLib',
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'
+    );
+    library.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    return library;
+  }
+
+  async function ensureJsZip() {
+    return loadExternalLibrary(
+      'JSZip',
+      'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+      'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+    );
+  }
+
+  async function ensureTesseract() {
+    return loadExternalLibrary(
+      'Tesseract',
+      'https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js',
+      'https://unpkg.com/tesseract.js@5.0.5/dist/tesseract.min.js'
+    );
+  }
 
   const I18N = {
     ar: {
@@ -282,6 +351,11 @@
     const canvas=document.createElement('canvas');canvas.width=1300;canvas.height=230;const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.font='bold 90px "IBM Plex Sans Arabic", Arial, sans-serif';c.fillStyle='rgba(100,110,130,.28)';c.textAlign='center';c.textBaseline='middle';c.fillText(text,650,115,1250);return canvas;
   }
   async function runClientTool(id){
+    if (['merge','split','delete','rotate','reorder','watermark','numbers','sign'].includes(id)) {
+      await ensurePdfLib();
+    }
+    if (id === 'pdf-image') await Promise.all([ensurePdfJs(), ensureJsZip()]);
+    if (id === 'ocr') await Promise.all([ensurePdfJs(), ensureTesseract()]);
     const files=selectedFiles;
     if(id==='merge'){
       if(files.length<2)throw new Error(t('error_two'));const out=await pdfLib.PDFDocument.create();
@@ -327,22 +401,23 @@
       }return savePdf(doc,'images_converted.pdf');
     }
     if(id==='pdf-image'){
-      const file=files[0];if(!file)throw new Error(t('error_select'));const scale=Number($('#imageScale').value||1.5);const task=pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())});const pdf=await task.promise;const zip=new JSZip();
+      const file=files[0];if(!file)throw new Error(t('error_select'));const scale=Number($('#imageScale').value||1.5);const task=window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())});const pdf=await task.promise;const zip=new window.JSZip();
       for(let n=1;n<=pdf.numPages;n++){setProgress((n-1)/pdf.numPages*90,`${t('processing')} ${n}/${pdf.numPages}`);const page=await pdf.getPage(n);const viewport=page.getViewport({scale});const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.9));zip.file(`page-${String(n).padStart(3,'0')}.jpg`,blob);}
       const blob=await zip.generateAsync({type:'blob'});showResult(blob,outputName(file,'images','zip'));return;
     }
     if(id==='ocr'){
       const f=files[0];if(!f)throw new Error(t('error_select'));const lang=$('#ocrLang').value.trim()||'eng';let text='';
       if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){
-        const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
-        for(let n=1;n<=pdf.numPages;n++){setProgress((n-1)/pdf.numPages*90,`${t('ocr_started')} ${n}/${pdf.numPages}`);const page=await pdf.getPage(n);const vp=page.getViewport({scale:2});const canvas=document.createElement('canvas');canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;const rec=await Tesseract.recognize(canvas,lang,{logger:m=>{if(m.status==='recognizing text')setProgress(((n-1+m.progress)/pdf.numPages)*90,`${t('ocr_started')} ${n}/${pdf.numPages}`);}});text+=`\n\n--- Page ${n} ---\n${rec.data.text}`;}
-      }else{const rec=await Tesseract.recognize(f,lang,{logger:m=>{if(m.status==='recognizing text')setProgress(m.progress*90,t('ocr_started'));}});text=rec.data.text;}
+        const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+        for(let n=1;n<=pdf.numPages;n++){setProgress((n-1)/pdf.numPages*90,`${t('ocr_started')} ${n}/${pdf.numPages}`);const page=await pdf.getPage(n);const vp=page.getViewport({scale:2});const canvas=document.createElement('canvas');canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;const rec=await window.Tesseract.recognize(canvas,lang,{logger:m=>{if(m.status==='recognizing text')setProgress(((n-1+m.progress)/pdf.numPages)*90,`${t('ocr_started')} ${n}/${pdf.numPages}`);}});text+=`\n\n--- Page ${n} ---\n${rec.data.text}`;}
+      }else{const rec=await window.Tesseract.recognize(f,lang,{logger:m=>{if(m.status==='recognizing text')setProgress(m.progress*90,t('ocr_started'));}});text=rec.data.text;}
       const blob=new Blob([text],{type:'text/plain;charset=utf-8'});showResult(blob,outputName(f,'ocr','txt'));return;
     }
     throw new Error(t('error_server'));
   }
   async function extractPdfText(file, ocrLang='eng+ara'){
-    const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let text='';
+    await Promise.all([ensurePdfJs(), ensureTesseract()]);
+    const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let text='';
     for(let n=1;n<=pdf.numPages;n++){
       setProgress((n-1)/pdf.numPages*35,`${t('translation_started')} ${n}/${pdf.numPages}`);
       const page=await pdf.getPage(n);const content=await page.getTextContent();const items=content.items.map(i=>i.str).filter(Boolean);
@@ -351,7 +426,7 @@
       if(pageText.trim().length<3){
         const viewport=page.getViewport({scale:2});const canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;
         await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-        const recognized=await Tesseract.recognize(canvas,ocrLang,{logger:m=>{if(m.status==='recognizing text')setProgress(((n-1+m.progress)/pdf.numPages)*35,`${t('translation_started')} ${n}/${pdf.numPages}`);}});
+        const recognized=await window.Tesseract.recognize(canvas,ocrLang,{logger:m=>{if(m.status==='recognizing text')setProgress(((n-1+m.progress)/pdf.numPages)*35,`${t('translation_started')} ${n}/${pdf.numPages}`);}});
         pageText=recognized.data.text||'';
       }
       text+=`\n\n[Page ${n}]\n`+pageText;
