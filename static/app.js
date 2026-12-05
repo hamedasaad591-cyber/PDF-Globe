@@ -364,6 +364,11 @@
       const data=await response.json();
       if(data&&typeof data.detail==='string'&&data.detail.trim())message=data.detail;
     }catch(_error){}
+    if(response.status===429&&message===t('error_server')){
+      message=currentLang==='ar'
+        ?'تم تقييد الطلب مؤقتاً بواسطة بوابة الحماية. انتظر دقيقة ثم أعد المحاولة.'
+        :'The security gateway is temporarily limiting requests. Please wait about a minute and try again.';
+    }
     if(message===t('error_server')&&[502,503,504].includes(response.status)){
       message=currentLang==='ar'?'خادم المعالجة يستيقظ أو غير متاح مؤقتاً. أعد المحاولة بعد لحظات.':'The processing server is waking up or temporarily unavailable. Please retry in a moment.';
     }

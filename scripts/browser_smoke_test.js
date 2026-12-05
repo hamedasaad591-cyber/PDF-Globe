@@ -196,6 +196,32 @@ async function runImageModes(page,base){
   }
   console.log('PASS image modes: conversion, resize, compression and enhancement controls');
 }
+async function runImageSelectionValidation(page,base,png){
+  await page.goto(base+'/image-compressor.html?mode=compress',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!!document.querySelector('#imageInput'),null,{timeout:30000});
+  const input=page.locator('#imageInput');
+  const processButton=page.locator('#compressImages');
+  const selectedPanel=page.locator('#selectedFiles');
+  const status=page.locator('#status');
+
+  await input.setInputFiles({name:'valid-image.png',mimeType:'image/png',buffer:png});
+  assert(!(await processButton.isDisabled()),'A valid image should enable processing');
+  assert(!(await selectedPanel.evaluate(el=>el.hidden)),'A valid image should appear in the selected-files panel');
+
+  const tooMany=Array.from({length:21},(_,i)=>({
+    name:'too-many-'+i+'.png',mimeType:'image/png',buffer:png
+  }));
+  await input.setInputFiles(tooMany);
+  assert(await processButton.isDisabled(),'A too-large selection must disable processing');
+  assert(await selectedPanel.evaluate(el=>el.hidden),'A rejected oversized selection must clear the previous selection');
+  assert((await status.textContent()).includes('20'),'The maximum-image count error should be displayed');
+
+  await input.setInputFiles({name:'unsupported.txt',mimeType:'text/plain',buffer:Buffer.from('not an image')});
+  assert(await processButton.isDisabled(),'An unsupported selection must not leave processing enabled');
+  assert(await selectedPanel.evaluate(el=>el.hidden),'An unsupported selection must clear the previous selection');
+  assert((await status.textContent()).includes('غير مدعومة'),'The unsupported-format error message is missing');
+  console.log('PASS image selection validation: rejected files clear stale selections and disable processing');
+}
 (async()=>{
   const serverInfo=await startServer();const server=serverInfo.server;const base=serverInfo.base;let browser;
   try{
@@ -233,6 +259,7 @@ async function runImageModes(page,base){
     await runPoster(page,base,png);
     await runUnitConverter(page,base);
     await runImageModes(page,base);
+    await runImageSelectionValidation(page,base,png);
     console.log('PASS ALL BROWSER SMOKE TESTS: client-side PDF, OCR, print, unit and image tools');
     await context.close();
   }catch(error){

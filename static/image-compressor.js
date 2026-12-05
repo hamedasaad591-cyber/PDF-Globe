@@ -123,13 +123,20 @@ function renderSelected(){
     box.appendChild(chip);
   });
 }
+function rejectSelection(message){
+  files = [];
+  revokeResult();
+  renderSelected();
+  $('compressImages').disabled = true;
+  setStatus(message);
+}
 function setFiles(incoming){
   const next = Array.from(incoming || []);
-  if(!next.length){ files = []; renderSelected(); $('compressImages').disabled = true; setStatus(t('noImages')); return; }
-  if(next.length > MAX_FILES){ setStatus(t('tooMany')); return; }
-  if(next.some(file => !EXTENSIONS.has(extension(file)))){ setStatus(t('unsupported')); return; }
-  if(next.some(file => file.size > MAX_FILE)){ setStatus(t('tooBig')); return; }
-  if(next.reduce((sum,file)=>sum+file.size,0) > MAX_BATCH){ setStatus(t('batchBig')); return; }
+  if(!next.length){ rejectSelection(t('noImages')); return; }
+  if(next.length > MAX_FILES){ rejectSelection(t('tooMany')); return; }
+  if(next.some(file => !EXTENSIONS.has(extension(file)))){ rejectSelection(t('unsupported')); return; }
+  if(next.some(file => file.size > MAX_FILE)){ rejectSelection(t('tooBig')); return; }
+  if(next.reduce((sum,file)=>sum+file.size,0) > MAX_BATCH){ rejectSelection(t('batchBig')); return; }
   files = next;
   revokeResult();
   renderSelected();
@@ -236,6 +243,11 @@ async function run(){
     if(!response.ok){
       let detail = t('failed');
       try{ const data = await response.json(); detail = data.detail || detail; }catch{}
+      if(response.status === 429 && detail === t('failed')){
+        detail = lang === 'ar'
+          ? 'تم تقييد الطلب مؤقتاً بواسطة بوابة الحماية. انتظر دقيقة ثم أعد المحاولة.'
+          : 'The security gateway is temporarily limiting requests. Please wait about a minute and try again.';
+      }
       throw new Error(detail);
     }
     const blob = await response.blob();
