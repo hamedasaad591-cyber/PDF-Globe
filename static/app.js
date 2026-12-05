@@ -355,7 +355,13 @@
       await ensurePdfLib();
     }
     if (id === 'pdf-image') await Promise.all([ensurePdfJs(), ensureJsZip()]);
-    if (id === 'ocr') await Promise.all([ensurePdfJs(), ensureTesseract()]);
+    if (id === 'ocr') {
+      await ensureTesseract();
+      const firstFile = selectedFiles[0];
+      if (firstFile && (firstFile.type === 'application/pdf' || firstFile.name.toLowerCase().endsWith('.pdf'))) {
+        await ensurePdfJs();
+      }
+    }
     const files=selectedFiles;
     if(id==='merge'){
       if(files.length<2)throw new Error(t('error_two'));const out=await pdfLib.PDFDocument.create();
@@ -416,7 +422,7 @@
     throw new Error(t('error_server'));
   }
   async function extractPdfText(file, ocrLang='eng+ara'){
-    await Promise.all([ensurePdfJs(), ensureTesseract()]);
+    await ensurePdfJs();
     const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let text='';
     for(let n=1;n<=pdf.numPages;n++){
       setProgress((n-1)/pdf.numPages*35,`${t('translation_started')} ${n}/${pdf.numPages}`);
@@ -424,6 +430,7 @@
       let pageText=items.join(' ');
       // If a page has no selectable text, OCR that page in the visitor's browser.
       if(pageText.trim().length<3){
+        await ensureTesseract();
         const viewport=page.getViewport({scale:2});const canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;
         await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
         const recognized=await window.Tesseract.recognize(canvas,ocrLang,{logger:m=>{if(m.status==='recognizing text')setProgress(((n-1+m.progress)/pdf.numPages)*35,`${t('translation_started')} ${n}/${pdf.numPages}`);}});
