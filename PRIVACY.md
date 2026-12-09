@@ -1,6 +1,6 @@
 # PDF Globe Privacy Policy
 
-**Last updated: 21 November 2026**  
+**Last updated: 9 December 2026**  
 **Contact:** hamedasaad591@gmail.com  
 **Website:** https://pdf-globe.pages.dev/
 
@@ -29,6 +29,7 @@ If a visitor emails the operator, the email address and message content are rece
 ## 3. Service providers and external resources
 
 - **Cloudflare Pages:** serves the static website and may process ordinary connection/security metadata.
+- **Cloudflare Web Analytics:** measures page views and visits in aggregate and observes page performance, including Core Web Vitals.
 - **Render:** hosts the API and may process request, network, operational, and security metadata. Files used by server-based tools pass through this API.
 - **Cloudflare Workers AI:** receives extracted text when configured as the translation provider.
 - **LibreTranslate or MyMemory:** may receive translation text if configured or used as a fallback.
@@ -40,7 +41,7 @@ Provider notices: [Cloudflare](https://www.cloudflare.com/privacypolicy/), [Rend
 
 Hosting and security providers may receive IP address, browser/device information, request time, requested URL, referring page, and error/security events to deliver, secure, and troubleshoot the service.
 
-The current application does not require registration and its application code does not intentionally set first-party login or advertising cookies or store user profiles in browser storage. The current site code does not intentionally include third-party advertising pixels or an advertising network. Hosting/security providers may use their own technical mechanisms under their policies. This notice will be updated if analytics, advertising, or other tracking technologies are added.
+PDF Globe uses Cloudflare Web Analytics to measure aggregate page views and visits and monitor Core Web Vitals. Cloudflare states that Web Analytics does not use cookies, localStorage, or browser fingerprinting for analytics. These reports are distinct from operational, network, and security data that hosting providers may process to deliver and protect the site. PDF Globe does not use this analytics data to build visitor profiles or serve targeted advertising. The application does not require registration and does not intentionally set first-party login or advertising cookies or store user profiles in browser storage. The site code does not intentionally include third-party advertising pixels or an advertising network. This notice will be updated if advertising or additional tracking technologies are added.
 
 ## 5. Visitor choices and responsibilities
 
