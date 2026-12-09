@@ -199,6 +199,8 @@ for changed_url in (
     "https://pdf-globe.pages.dev/en/pdf-to-powerpoint",
     "https://pdf-globe.pages.dev/dwg-to-pdf",
     "https://pdf-globe.pages.dev/dwg-to-pdf-ar",
+    "https://pdf-globe.pages.dev/pdf-to-excel",
+    "https://pdf-globe.pages.dev/en/pdf-to-excel",
 ):
     require(sitemap_lastmod.get(changed_url) == "2026-12-05",
             f"Sitemap lastmod is stale for a page changed in the December release: {changed_url}")
