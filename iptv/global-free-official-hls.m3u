@@ -1,9 +1,9 @@
 #EXTM3U
 #EXTVLCOPT:network-caching=4000
-# This playlist contains publicly accessible official HLS streams only.
-# Community-restream entries, adult-labelled channels, encrypted/paid channels and non-HLS streams are excluded.
+# Publicly available official HLS streams only.
+# Excludes community restreams, adult-labelled channels, paid/encrypted channels and non-HLS sources.
 # Source health snapshot: 2027-01-01T11:13:49Z
-# Streams were checked from the source verifier network, not from the user's Mobily connection.
+# Source verification is not a guarantee of playback on every ISP or in every country.
 #EXTINF:-1 tvg-id="Alarabiya.ae@SD" tvg-name="Al Arabiya" tvg-country="AE" tvg-language="Arabic" group-title="news",Al Arabiya
 #EXTVLCOPT:network-caching=4000
 https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8
@@ -1459,9 +1459,6 @@ https://hls.radyogunes.com/live-video/visual.m3u8
 #EXTINF:-1 tvg-id="TGRTHaber.tr@SD" tvg-name="TGRT Haber" tvg-country="TR" tvg-language="Turkish" group-title="news",TGRT Haber
 #EXTVLCOPT:network-caching=4000
 https://canli.tgrthaber.com/tgrt.m3u8
-#EXTINF:-1 tvg-id="TRTArabi.tr@SD" tvg-name="TRT Arabi" tvg-country="TR" tvg-language="Arabic" group-title="news",TRT Arabi
-#EXTVLCOPT:network-caching=4000
-https://tv-trtarabi.medya.trt.com.tr/master.m3u8
 #EXTINF:-1 tvg-id="TRTCocuk.tr@SD" tvg-name="TRT Çocuk" tvg-country="TR" tvg-language="Turkish" group-title="kids",TRT Çocuk
 #EXTVLCOPT:network-caching=4000
 https://tv-trtcocuk.medya.trt.com.tr/master.m3u8
