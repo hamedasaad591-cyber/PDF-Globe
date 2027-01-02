@@ -32,12 +32,17 @@
   <h1>قائمة قنوات IPTV المجانية والعامة</h1>
   <p>ملف M3U يجمع مصادر بث HLS عامة موصوفة في المستودع بأنها رسمية ومجانية، ويمكن إضافته إلى مشغّل IPTV متوافق.</p>
   <p><span class="count">578 قناة / مصدر مدرج في نسخة 1 يناير 2027</span></p>
+  <h2>اختر القائمة المناسبة</h2>
   <div class="actions">
-    <a class="primary" href="/iptv/global-free-official-hls.m3u" download="pdf-globe-free-official-iptv.m3u">تحميل ملف M3U</a>
-    <button class="secondary" id="copy">نسخ رابط القائمة</button>
+    <a class="primary" href="/iptv/global-free-official-hls.m3u" download="pdf-globe-free-official-iptv.m3u">القائمة الرسمية المختارة — 578 مدخلاً</a>
+    <a class="secondary" href="/iptv/global-all-public-channels.m3u" download="pdf-globe-global-public-channels.m3u">القائمة العالمية الموسعة — 6,200 مدخل</a>
   </div>
-  <h2>رابط القائمة للاستخدام داخل تطبيق IPTV</h2>
+  <h2>رابط القائمة الرسمية المختارة</h2>
   <code id="playlist-url">https://pdf-globe.pages.dev/iptv/global-free-official-hls.m3u</code>
+  <div class="actions"><button class="secondary" id="copy">نسخ الرابط الرسمي</button></div>
+  <h2>رابط القائمة العالمية الموسعة</h2>
+  <code id="global-playlist-url">https://pdf-globe.pages.dev/iptv/global-all-public-channels.m3u</code>
+  <div class="actions"><button class="secondary" id="copy-global">نسخ الرابط العالمي</button></div>
   <h2>طريقة الإضافة</h2>
   <ol>
     <li>افتح تطبيق IPTV الذي تستخدمه.</li>
@@ -48,21 +53,23 @@
   <footer><a href="/" style="padding:0;color:#5146cc">العودة إلى PDF Globe</a></footer>
 </main>
 <script>
-  document.getElementById("copy").addEventListener("click", async () => {
-    const value = document.getElementById("playlist-url").textContent.trim();
-    const button = document.getElementById("copy");
-    try {
-      await navigator.clipboard.writeText(value);
-      button.textContent = "تم نسخ الرابط";
-    } catch (_) {
-      const range = document.createRange();
-      range.selectNodeContents(document.getElementById("playlist-url"));
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      button.textContent = "حدّد الرابط وانسخه";
-    }
-  });
+  for (const [buttonId, urlId] of [["copy", "playlist-url"], ["copy-global", "global-playlist-url"]]) {
+    document.getElementById(buttonId).addEventListener("click", async () => {
+      const value = document.getElementById(urlId).textContent.trim();
+      const button = document.getElementById(buttonId);
+      try {
+        await navigator.clipboard.writeText(value);
+        button.textContent = "تم نسخ الرابط";
+      } catch (_) {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById(urlId));
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = "حدّد الرابط وانسخه";
+      }
+    });
+  }
 </script>
 </body>
 </html>
