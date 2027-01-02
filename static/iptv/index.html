@@ -4,59 +4,73 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="قائمة IPTV بصيغة M3U تضم مصادر بث HLS مجانية وعامة موصوفة بأنها رسمية.">
-  <title>قائمة IPTV المجانية الرسمية | PDF Globe</title>
+  <meta name="description" content="قائمتان بصيغة M3U: مصادر بث HLS مجانية موصوفة بأنها رسمية، وقائمة عالمية تجميعية موسعة.">
+  <title>قوائم IPTV بصيغة M3U | PDF Globe</title>
   <style>
     :root{color-scheme:light}
     *{box-sizing:border-box}
     body{margin:0;background:#f5f7fb;color:#17243c;font:16px/1.8 system-ui,-apple-system,"Segoe UI",sans-serif}
-    main{width:min(760px,calc(100% - 32px));margin:48px auto;background:#fff;border:1px solid #e4e9f2;border-radius:20px;padding:clamp(22px,5vw,40px);box-shadow:0 12px 36px rgba(23,36,60,.06)}
+    main{width:min(820px,calc(100% - 32px));margin:40px auto;background:#fff;border:1px solid #e4e9f2;border-radius:20px;padding:clamp(22px,5vw,40px);box-shadow:0 12px 36px rgba(23,36,60,.06)}
     .brand{font-weight:800;letter-spacing:.04em;color:#5146cc}
-    h1{font-size:clamp(25px,5vw,36px);line-height:1.3;margin:18px 0 12px}
+    h1{font-size:clamp(26px,5vw,36px);line-height:1.3;margin:18px 0 10px}
+    h2{font-size:21px;margin:0 0 6px}
     p{color:#53627a}
-    .count{display:inline-flex;align-items:center;border:1px solid #dfe5f0;background:#f7f8fc;border-radius:999px;padding:5px 13px;font-size:14px}
-    .actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}
-    a,button{appearance:none;border:0;border-radius:11px;padding:12px 18px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+    .card{border:1px solid #e2e7f0;border-radius:15px;padding:20px;margin:22px 0}
+    .count{display:inline-flex;align-items:center;border:1px solid #dfe5f0;background:#f7f8fc;border-radius:999px;padding:4px 12px;font-size:13px}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+    a,button{appearance:none;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
     .primary{background:#5146cc;color:#fff}
     .secondary{background:#eef0ff;color:#4036a9}
-    code{direction:ltr;display:block;overflow-wrap:anywhere;text-align:left;background:#f4f6fa;border:1px solid #e3e8f0;padding:14px;border-radius:10px;color:#26354c}
-    h2{font-size:19px;margin:28px 0 8px}
+    code{direction:ltr;display:block;overflow-wrap:anywhere;text-align:left;background:#f4f6fa;border:1px solid #e3e8f0;padding:12px;border-radius:10px;color:#26354c}
+    .notice{border-right:4px solid #d29a36;padding:11px 14px;background:#fff8e9;border-radius:9px;color:#624817}
+    .safe{border-right-color:#4a9b79;background:#effaf5;color:#245b43}
     ol{padding-right:22px;color:#53627a}
-    .note{border-right:4px solid #d29a36;padding:10px 14px;background:#fff8e9;border-radius:9px}
-    footer{font-size:13px;color:#7a879b;margin-top:28px}
+    footer{font-size:13px;color:#7a879b;margin-top:25px}
   </style>
 </head>
 <body>
 <main>
   <div class="brand">PDF GLOBE</div>
-  <h1>قائمة قنوات IPTV المجانية والعامة</h1>
-  <p>ملف M3U يجمع مصادر بث HLS عامة موصوفة في المستودع بأنها رسمية ومجانية، ويمكن إضافته إلى مشغّل IPTV متوافق.</p>
-  <p><span class="count">578 قناة / مصدر مدرج في نسخة 1 يناير 2027</span></p>
-  <h2>اختر القائمة المناسبة</h2>
-  <div class="actions">
-    <a class="primary" href="/iptv/global-free-official-hls.m3u" download="pdf-globe-free-official-iptv.m3u">القائمة الرسمية المختارة — 578 مدخلاً</a>
-    <a class="secondary" href="/iptv/global-all-public-channels.m3u" download="pdf-globe-global-public-channels.m3u">القائمة العالمية الموسعة — 6,200 مدخل</a>
-  </div>
-  <h2>رابط القائمة الرسمية المختارة</h2>
-  <code id="playlist-url">https://pdf-globe.pages.dev/iptv/global-free-official-hls.m3u</code>
-  <div class="actions"><button class="secondary" id="copy">نسخ الرابط الرسمي</button></div>
-  <h2>رابط القائمة العالمية الموسعة</h2>
-  <code id="global-playlist-url">https://pdf-globe.pages.dev/iptv/global-all-public-channels.m3u</code>
-  <div class="actions"><button class="secondary" id="copy-global">نسخ الرابط العالمي</button></div>
-  <h2>طريقة الإضافة</h2>
+  <h1>قوائم IPTV بصيغة M3U</h1>
+  <p>اختر القائمة التي تناسبك. كل قائمة لها رابط مستقل ويمكن إضافتها إلى تطبيق IPTV عبر URL أو تنزيلها كملف.</p>
+
+  <section class="card">
+    <h2>1. القائمة المجانية المختارة</h2>
+    <p>مصادر بث HLS عامة يصفها ملف المصدر بأنها رسمية ومجانية، مع استبعاد إعادة البث المجتمعية والقنوات المدفوعة أو المشفّرة وغير HLS.</p>
+    <p><span class="count">578 مصدرًا في نسخة 1 يناير 2027</span></p>
+    <div class="actions">
+      <a class="primary" href="/iptv/global-free-official-hls.m3u" download="pdf-globe-free-official-iptv.m3u">تحميل القائمة المجانية</a>
+      <button class="secondary" data-copy="official">نسخ رابط القائمة</button>
+    </div>
+    <code id="official-url">https://pdf-globe.pages.dev/iptv/global-free-official-hls.m3u</code>
+    <p class="notice safe">تظل إتاحة القنوات مرتبطة بمصدر البث والبلد ومزود الإنترنت؛ لا يوجد ضمان أن تعمل كل القنوات دائمًا.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. القائمة العالمية الموسعة</h2>
+    <p>تجميعة أوسع لمصادر HLS عامة من بلدان وتصنيفات متعددة.</p>
+    <p><span class="count">6,200 إدخال في ملف المصدر الحالي</span></p>
+    <div class="actions">
+      <a class="primary" href="/iptv/global-all-public-channels.m3u" download="pdf-globe-global-public-channels.m3u">تحميل القائمة العالمية</a>
+      <button class="secondary" data-copy="global">نسخ رابط القائمة</button>
+    </div>
+    <code id="global-url">https://pdf-globe.pages.dev/iptv/global-all-public-channels.m3u</code>
+    <p class="notice">تنبيه: ملف القائمة يصف مصادره بأنها عامة ويستبعد القنوات الموسومة للبالغين والخدمات المدفوعة أو المشفّرة، لكن حقوق إعادة البث وإمكانية الوصول لم تُراجع بشكل مستقل لكل رابط. قد تتوقف بعض الروابط أو تكون مقيدة جغرافيًا. استخدم فقط القنوات التي يحق لك مشاهدتها وفق أنظمة بلدك وشروط مصدر البث.</p>
+  </section>
+
+  <h2>طريقة الإضافة إلى تطبيق IPTV</h2>
   <ol>
-    <li>افتح تطبيق IPTV الذي تستخدمه.</li>
-    <li>اختر إضافة قائمة عبر رابط أو URL، أو استورد ملف M3U بعد تنزيله.</li>
-    <li>الصق الرابط أعلاه واحفظ القائمة ثم حدّث القنوات.</li>
+    <li>افتح تطبيق IPTV واختر إضافة قائمة عبر رابط أو URL.</li>
+    <li>انسخ رابط القائمة المناسبة والصقه في التطبيق، أو نزّل ملف M3U واستورده.</li>
+    <li>احفظ القائمة وحدّث القنوات داخل التطبيق.</li>
   </ol>
-  <p class="note">تنبيه: وجود القناة في القائمة لا يضمن عملها في كل دولة أو على كل مزود إنترنت؛ فقد تتغير الروابط أو تُقيّد جغرافيًا أو تتوقف من جهة المصدر. تُدرج القائمة مصادر عامة فقط بحسب وصف ملف المصدر، ولا تتضمن ضمانًا لاستمرارية البث أو جودة الاتصال.</p>
   <footer><a href="/" style="padding:0;color:#5146cc">العودة إلى PDF Globe</a></footer>
 </main>
 <script>
-  for (const [buttonId, urlId] of [["copy", "playlist-url"], ["copy-global", "global-playlist-url"]]) {
-    document.getElementById(buttonId).addEventListener("click", async () => {
+  for (const [buttonId, urlId] of [["official", "official-url"], ["global", "global-url"]]) {
+    const button = document.querySelector('[data-copy="' + buttonId + '"]');
+    button.addEventListener("click", async () => {
       const value = document.getElementById(urlId).textContent.trim();
-      const button = document.getElementById(buttonId);
       try {
         await navigator.clipboard.writeText(value);
         button.textContent = "تم نسخ الرابط";
