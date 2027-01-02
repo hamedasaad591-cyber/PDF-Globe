@@ -20,3 +20,10 @@
 /2a143be2329d4f1eaaabcb8324fa5dab.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=300, must-revalidate
+
+/iptv/*
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=300, must-revalidate
+
+/iptv/*.m3u
+  Content-Type: application/vnd.apple.mpegurl
