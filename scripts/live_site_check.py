@@ -151,6 +151,31 @@ def fetch_api_health(
         f"({attempts} probes): {url} ({last_error})"
     )
 
+def fetch_public_playlist(
+    url: str,
+    max_wait_seconds: int = 180,
+) -> tuple[int, bytes, str, float, str]:
+    """Wait for a newly published Pages asset to replace a stale 200/404 response."""
+    started = time.monotonic()
+    deadline = started + max_wait_seconds
+    last_error = "playlist has not been published yet"
+    while True:
+        try:
+            result = fetch(url)
+            status, body, content_type, elapsed, final_url = result
+            if status == 200 and body.startswith(b"#EXTM3U") and b"#EXTINF" in body:
+                return status, body, content_type, time.monotonic() - started, final_url
+            last_error = f"HTTP {status}; response does not contain a valid M3U playlist"
+        except Exception as exc:
+            last_error = str(exc)[:300]
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(
+                f"Public playlist did not become available within {max_wait_seconds}s: {url} ({last_error})"
+            )
+        time.sleep(min(5, remaining))
+
+
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise RuntimeError(message)
@@ -271,7 +296,7 @@ def main() -> int:
     ):
         try:
             playlist_url = SITE_URL + playlist_path
-            status, body, content_type, elapsed, final_url = fetch(playlist_url)
+            status, body, content_type, elapsed, final_url = fetch_public_playlist(playlist_url)
             require(status == 200, f"{playlist_path}: HTTP {status}")
             require(final_url == playlist_url, f"{playlist_path} redirects to {final_url}")
             require(body.startswith(b"#EXTM3U"), f"{playlist_path} is not a valid M3U playlist")
