@@ -263,6 +263,23 @@ def main() -> int:
     except Exception as exc:
         failures.append(str(exc))
 
+    # Public IPTV playlists are hosted from the same static root; keep their
+    # published paths covered so a repository-root/static-root mismatch is caught.
+    for playlist_path in (
+        "/iptv/global-free-official-hls.m3u",
+        "/iptv/global-all-public-channels.m3u",
+    ):
+        try:
+            playlist_url = SITE_URL + playlist_path
+            status, body, content_type, elapsed, final_url = fetch(playlist_url)
+            require(status == 200, f"{playlist_path}: HTTP {status}")
+            require(final_url == playlist_url, f"{playlist_path} redirects to {final_url}")
+            require(body.startswith(b"#EXTM3U"), f"{playlist_path} is not a valid M3U playlist")
+            require(b"#EXTINF" in body, f"{playlist_path} contains no channel entries")
+            print(f"PASS public IPTV playlist {playlist_path}: HTTP 200, {len(body)} bytes ({elapsed:.2f}s)")
+        except Exception as exc:
+            failures.append(str(exc))
+
     urls: list[str] = []
     try:
         sitemap_url = SITE_URL + "/sitemap.xml"
