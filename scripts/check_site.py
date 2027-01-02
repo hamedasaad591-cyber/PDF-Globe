@@ -190,8 +190,9 @@ sitemap_lastmod = {
     element.find("{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod").text
     for element in sitemap_root
 }
+require(sitemap_lastmod.get("https://pdf-globe.pages.dev/") == "2027-01-02",
+        "Sitemap lastmod is stale for the homepage updated in the January release")
 for changed_url in (
-    "https://pdf-globe.pages.dev/",
     "https://pdf-globe.pages.dev/en/",
     "https://pdf-globe.pages.dev/about",
     "https://pdf-globe.pages.dev/poster-splitter",
